@@ -10,7 +10,9 @@ int main()
     i = 7;
     std::cout << *i << std::endl;
     i.Lock();
-    i.Lock();
+    std::cout << (i < 9) << std::endl;
+    std::cout << (i > 9) << std::endl;
+    std::cout << (i == 9) << std::endl;
     i = 8;
     std::cout << *i << std::endl;
 }

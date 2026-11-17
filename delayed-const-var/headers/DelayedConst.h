@@ -41,6 +41,7 @@ public:
     {
     }
 
+    // assignment operators
     DelayedConst<T> &operator=(DelayedConst<T> const &other)
         requires std::is_copy_assignable_v<T>
     {
@@ -64,10 +65,39 @@ public:
         return *this;
     }
 
+    // Get operators
     T const &operator*() const noexcept { return Get(); }
     T const &Get() const noexcept { return val; }
     const T *operator->() const noexcept { return &val; }
 
+    // Comparison operators (bypass a Get)
+    // <=> does not define ==, so we define ourselves
+    auto operator<=>(T const &other) const
+        noexcept(noexcept(std::compare_three_way{}(val, other)))
+        requires std::three_way_comparable<T>
+    {
+        return std::compare_three_way{}(val, other);
+    }
+    auto operator<=>(DelayedConst<T> const &other) const
+        noexcept(noexcept(std::compare_three_way{}(val, other.val)))
+        requires std::three_way_comparable<T>
+    {
+        return operator<=>(other.val);
+    }
+    bool operator==(T const &other) const
+        noexcept(noexcept(val == other))
+        requires std::equality_comparable<T>
+    {
+        return val == other;
+    }
+    bool operator==(DelayedConst<T> const &other) const
+        noexcept(noexcept(val == other.val))
+        requires std::equality_comparable<T>
+    {
+        return operator==(other.val);
+    }
+
+    // Assignment operators
     T const &operator=(T const &v)
         requires std::is_copy_assignable_v<T>
     {
@@ -93,6 +123,7 @@ public:
         val = std::move(v);
     }
 
+    // Locking mechanism
     void Lock()
     {
         if (locked)
