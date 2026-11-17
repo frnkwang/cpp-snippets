@@ -1,5 +1,6 @@
 #include <stdexcept>
 #include <string>
+#include <type_traits>
 #include <utility>
 
 class ModifyConstException : public std::runtime_error
@@ -30,14 +31,15 @@ public:
     DelayedConst(DelayedConst<T> &&other) = default;
 
     // T-based constructors
-    DelayedConst(T const &v) noexcept(std::is_nothrow_copy_constructible_v<T>)
-        requires std::copy_constructible<T>
-        : val(v)
-    {
-    }
-    DelayedConst(T &&v) noexcept(std::is_nothrow_move_constructible_v<T>)
-        requires std::move_constructible<T>
-        : val(std::move(v))
+    template <typename... Args>
+        requires(sizeof...(Args) > 0) &&
+                (!std::same_as<std::remove_cvref_t<Args>, DelayedConst> && ...) && // DelayedConst is not an arg
+                std::constructible_from<T, Args...>
+    // Only allow explicit DelayedConst construction from args
+    explicit(sizeof...(Args) != 1 || !(std::convertible_to<Args, T> && ...))
+        // Use Args&& and forward args to allow move args to ctor
+        DelayedConst(Args &&...args) noexcept(std::is_nothrow_constructible_v<T, Args...>)
+        : val(std::forward<Args>(args)...)
     {
     }
 

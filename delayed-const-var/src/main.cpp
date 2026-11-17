@@ -2,6 +2,12 @@
 
 #include <iostream>
 
+struct A
+{
+    int x;
+    char y;
+};
+
 int main()
 {
     DelayedConst<int> i;
@@ -13,6 +19,8 @@ int main()
     std::cout << (i < 9) << std::endl;
     std::cout << (i > 9) << std::endl;
     std::cout << (i == 9) << std::endl;
-    i = 8;
-    std::cout << *i << std::endl;
+
+    DelayedConst<A> a(1, 'b');
+    a.Lock();
+    std::cout << a->x << " " << a->y << std::endl;
 }
