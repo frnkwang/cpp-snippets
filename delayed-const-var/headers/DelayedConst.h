@@ -20,17 +20,29 @@ Effectively turns compile-time const into runtime const.
 Raises exceptions when trying to modify a locked DelayedConst.
 */
 template <typename T>
+    requires(!std::is_const_v<T> && !std::is_reference_v<T> && std::destructible<T>)
 class DelayedConst
 {
 public:
+    // DelayedConst-based constructors
     DelayedConst() = default;
-    DelayedConst(T const &v) : val(v) {}
-    DelayedConst(T &&v) : val(std::move(v)) {}
-
     DelayedConst(DelayedConst<T> const &other) = default;
     DelayedConst(DelayedConst<T> &&other) = default;
 
+    // T-based constructors
+    DelayedConst(T const &v) noexcept(std::is_nothrow_copy_constructible_v<T>)
+        requires std::copy_constructible<T>
+        : val(v)
+    {
+    }
+    DelayedConst(T &&v) noexcept(std::is_nothrow_move_constructible_v<T>)
+        requires std::move_constructible<T>
+        : val(std::move(v))
+    {
+    }
+
     DelayedConst<T> &operator=(DelayedConst<T> const &other)
+        requires std::is_copy_assignable_v<T>
     {
         RaiseIfLocked("Attempting to assign to a locked variable");
         if (this != &other)
@@ -41,6 +53,7 @@ public:
         return *this;
     }
     DelayedConst<T> &operator=(DelayedConst<T> &&other)
+        requires std::is_move_assignable_v<T>
     {
         RaiseIfLocked("Attempting to assign to a locked variable");
         if (this != &other)
@@ -56,21 +69,25 @@ public:
     const T *operator->() const noexcept { return &val; }
 
     T const &operator=(T const &v)
+        requires std::is_copy_assignable_v<T>
     {
         Set(v);
         return Get();
     }
     T const &operator=(T &&v)
+        requires std::is_move_assignable_v<T>
     {
         Set(std::move(v));
         return Get();
     }
     void Set(T const &v)
+        requires std::is_copy_assignable_v<T>
     {
         RaiseIfLocked("Attempting to set a locked variable");
         val = v;
     }
     void Set(T &&v)
+        requires std::is_move_assignable_v<T>
     {
         RaiseIfLocked("Attempting to set a locked variable");
         val = std::move(v);
