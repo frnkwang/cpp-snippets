@@ -96,16 +96,16 @@ public:
     // Comparison operators (bypass a Get)
     // <=> does not define ==, so we define ourselves
     auto operator<=>(T const &other) const
-        noexcept(noexcept(std::compare_three_way{}(val, other)))
-        requires std::three_way_comparable<T>
+        noexcept(noexcept(std::compare_weak_order_fallback(val, other)))
+        requires std::invocable<decltype(std::compare_weak_order_fallback), T const &, T const &>
     {
-        return std::compare_three_way{}(val, other);
+        return std::compare_weak_order_fallback(val, other);
     }
     auto operator<=>(DelayedConst<T> const &other) const
-        noexcept(noexcept(std::compare_three_way{}(val, other.val)))
-        requires std::three_way_comparable<T>
+        noexcept(noexcept(std::compare_weak_order_fallback(val, other.val)))
+        requires std::invocable<decltype(std::compare_weak_order_fallback), T const &, T const &>
     {
-        return operator<=>(other.val);
+        return std::compare_weak_order_fallback(val, other.val);
     }
     bool operator==(T const &other) const
         noexcept(noexcept(val == other))

@@ -28,3 +28,8 @@ but this is still an interesting exercise to try. It helped me review copy const
 - Double-locking raises a runtime error
 - Moving a DelayedConst\<T\> destroys it entirely (unlike moving a standard const)
 - Self-assigning a locked object still throws
+- emplace requires either a nothrow ctor or a move assignment
+
+### Tests
+
+Uses catch2
