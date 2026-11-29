@@ -1,3 +1,4 @@
+#include <memory>
 #include <stdexcept>
 #include <string>
 #include <type_traits>
@@ -41,6 +42,16 @@ public:
         DelayedConst(Args &&...args) noexcept(std::is_nothrow_constructible_v<T, Args...>)
         : val(std::forward<Args>(args)...)
     {
+    }
+
+    template <typename... Args>
+        requires std::constructible_from<T, Args...>
+    T const &emplace(Args &&...args)
+    {
+        RaiseIfLocked("Attempting to emplace a locked variable");
+        std::destroy_at(&val);
+        std::construct_at(&val, std::forward<Args>(args)...);
+        return val;
     }
 
     // assignment operators
