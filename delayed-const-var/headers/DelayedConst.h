@@ -49,8 +49,18 @@ public:
     T const &emplace(Args &&...args)
     {
         RaiseIfLocked("Attempting to emplace a locked variable");
-        std::destroy_at(&val);
-        std::construct_at(&val, std::forward<Args>(args)...);
+        if constexpr (std::is_nothrow_constructible_v<T, Args...>)
+        {
+            std::destroy_at(&val);
+            std::construct_at(&val, std::forward<Args>(args)...);
+        }
+        else
+        {
+            // can't construct in place safely, will have to try move assigning
+            static_assert(std::is_move_assignable_v<T>,
+                          "Potentially-throwing emplace requires T to be move-assignable for exception safety");
+            val = T(std::forward<Args>(args)...);
+        }
         return val;
     }
 
